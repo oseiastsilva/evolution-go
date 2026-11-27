@@ -1,6 +1,8 @@
 package user_handler
 
 import (
+	"context"
+	"errors"
 	"net/http"
 
 	instance_model "github.com/evolution-foundation/evolution-go/pkg/instance/model"
@@ -146,8 +148,12 @@ func (u *userHandler) GetAvatar(ctx *gin.Context) {
 		return
 	}
 
-	pic, err := u.userService.GetAvatar(data, instance)
+	pic, err := u.userService.GetAvatar(ctx.Request.Context(), data, instance)
 	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			ctx.JSON(http.StatusGatewayTimeout, gin.H{"error": "timeout ao consultar foto de perfil"})
+			return
+		}
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
